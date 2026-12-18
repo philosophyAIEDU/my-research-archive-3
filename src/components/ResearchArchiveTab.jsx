@@ -7,10 +7,20 @@ import {
   Trash2,
   Tag,
   BookMarked,
+  Database,
+  Loader2,
 } from 'lucide-react';
 import ResearchModal from './ResearchModal';
 
-export default function ResearchArchiveTab({ items, setItems, isAdmin }) {
+export default function ResearchArchiveTab({
+  items,
+  loading,
+  isAdmin,
+  onSaveItem,
+  onDeleteItem,
+  onSeedSampleData,
+  seeding,
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('전체');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -33,27 +43,21 @@ export default function ResearchArchiveTab({ items, setItems, isAdmin }) {
 
       if (!query) return true;
       return (
-        item.title.toLowerCase().includes(query) ||
-        item.summary.toLowerCase().includes(query) ||
+        (item.title || '').toLowerCase().includes(query) ||
+        (item.summary || '').toLowerCase().includes(query) ||
         (item.journal || '').toLowerCase().includes(query) ||
         (item.tags || []).some((t) => t.toLowerCase().includes(query))
       );
     });
   }, [items, searchQuery, selectedTag]);
 
-  const handleSave = (savedItem) => {
-    setItems((prev) => {
-      const exists = prev.some((item) => item.id === savedItem.id);
-      if (exists) {
-        return prev.map((item) => (item.id === savedItem.id ? savedItem : item));
-      }
-      return [savedItem, ...prev];
-    });
+  const handleSave = async (savedItem) => {
+    await onSaveItem(savedItem);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('이 연구 자료를 아카이브에서 삭제하시겠습니까?')) {
-      setItems((prev) => prev.filter((item) => item.id !== id));
+      await onDeleteItem(id);
     }
   };
 
@@ -85,14 +89,32 @@ export default function ResearchArchiveTab({ items, setItems, isAdmin }) {
         </div>
 
         {isAdmin && (
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1B365D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142947]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>새 연구 자료 추가</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {items.length === 0 && (
+              <button
+                type="button"
+                onClick={onSeedSampleData}
+                disabled={seeding}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#9A6B2F] bg-[#FFFBEB] px-4 py-2.5 text-sm font-semibold text-[#92400E] shadow-xs transition hover:bg-[#FEF3C7] disabled:opacity-60"
+              >
+                {seeding ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Database className="h-4 w-4" />
+                )}
+                <span>샘플 연구 데이터 3개 한 번에 채우기</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1B365D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142947]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>새 연구 자료 추가</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -131,8 +153,24 @@ export default function ResearchArchiveTab({ items, setItems, isAdmin }) {
         </div>
       </div>
 
-      {/* Research Cards */}
-      {filteredItems.length === 0 ? (
+      {/* Loading / Empty / Research Cards */}
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-[#E5E0D8] bg-white/80 py-16 text-sm text-[#64748B]">
+          <Loader2 className="h-5 w-5 animate-spin text-[#1B365D]" />
+          <span>연구 자료를 불러오는 중입니다...</span>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[#D6CFC4] bg-white/60 py-16 text-center">
+          <p className="font-editorial text-base font-medium text-[#475569]">
+            아직 등록된 연구 자료가 없습니다.
+          </p>
+          <p className="mt-1 text-sm text-[#94A3B8]">
+            {isAdmin
+              ? '상단의 [샘플 연구 데이터 3개 한 번에 채우기] 또는 [새 연구 자료 추가] 버튼을 눌러 시작해 보세요.'
+              : '관리자가 연구 자료를 등록하면 이곳에 실시간으로 표시됩니다.'}
+          </p>
+        </div>
+      ) : filteredItems.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#D6CFC4] bg-white/60 py-16 text-center">
           <p className="font-editorial text-base font-medium text-[#475569]">
             조건에 맞는 연구 자료가 없습니다.
@@ -151,7 +189,8 @@ export default function ResearchArchiveTab({ items, setItems, isAdmin }) {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center rounded-md bg-[#F2EFE9] px-2.5 py-1 text-xs font-semibold text-[#1B365D]">
-                    {item.year} · {item.journal}
+                    {item.year ? `${item.year} · ` : ''}
+                    {item.journal}
                   </span>
 
                   {isAdmin && (

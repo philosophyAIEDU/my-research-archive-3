@@ -1,11 +1,22 @@
 import React from 'react';
-import { BookOpen, FileText, Lock, Unlock, GraduationCap } from 'lucide-react';
+import {
+  BookOpen,
+  FileText,
+  GraduationCap,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 
 export default function Header({
   activeTab,
   setActiveTab,
+  user,
   isAdmin,
-  setIsAdmin,
+  authLoading,
+  onLogin,
+  onLogout,
   archiveCount,
   ideasCount,
 }) {
@@ -29,22 +40,33 @@ export default function Header({
               </div>
             </div>
 
-            {/* Mobile Admin Toggle */}
-            <button
-              type="button"
-              onClick={() => setIsAdmin((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition md:hidden ${
-                isAdmin
-                  ? 'border-[#1B365D] bg-[#1B365D] text-white shadow-sm'
-                  : 'border-[#D6CFC4] bg-white text-[#475569] hover:border-[#1B365D] hover:text-[#1B365D]'
-              }`}
-            >
-              {isAdmin ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-              <span>{isAdmin ? '관리자 ON' : '관리자'}</span>
-            </button>
+            {/* Mobile Auth Button */}
+            <div className="md:hidden">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  disabled={authLoading}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D6CFC4] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:border-[#1B365D]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>로그아웃</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onLogin}
+                  disabled={authLoading}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#1B365D] bg-[#1B365D] px-3 py-1.5 text-xs font-medium text-white shadow-sm"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Google 로그인</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Navigation + Desktop Admin Toggle */}
+          {/* Navigation + Desktop Auth Controls */}
           <div className="flex items-center justify-between gap-4">
             <nav
               aria-label="주요 메뉴"
@@ -95,19 +117,47 @@ export default function Header({
               </button>
             </nav>
 
-            <button
-              type="button"
-              onClick={() => setIsAdmin((prev) => !prev)}
-              className={`hidden items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition md:inline-flex ${
-                isAdmin
-                  ? 'border-[#1B365D] bg-[#1B365D] text-white shadow-sm'
-                  : 'border-[#D6CFC4] bg-white text-[#475569] hover:border-[#1B365D] hover:text-[#1B365D]'
-              }`}
-              title="데모 관리자 모드를 켜면 자료 추가, 수정, 삭제가 가능합니다."
-            >
-              {isAdmin ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-              <span>{isAdmin ? '관리자 모드 ON (데모)' : '관리자 로그인 (데모)'}</span>
-            </button>
+            {/* Desktop Auth */}
+            <div className="hidden items-center gap-2.5 md:flex">
+              {user ? (
+                <>
+                  <div
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                      isAdmin
+                        ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                        : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
+                    }`}
+                    title={user.email}
+                  >
+                    {isAdmin ? (
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <User className="h-3.5 w-3.5 text-slate-500" />
+                    )}
+                    <span className="max-w-[160px] truncate">{user.email}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    disabled={authLoading}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D6CFC4] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition hover:border-[#1B365D] hover:text-[#1B365D]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>로그아웃</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onLogin}
+                  disabled={authLoading}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#1B365D] bg-[#1B365D] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#142947] disabled:opacity-60"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>{authLoading ? '로그인 중...' : 'Google 로그인'}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
